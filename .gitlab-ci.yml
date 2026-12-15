@@ -1,0 +1,14 @@
+# stages must be a YAML list (each item starts with "- ")
+stages:
+  - build_app
+
+build_job:
+  stage: build_app
+  # Image with JDK 17 (and Gradle) so ./gradlew finds java
+  image: gradle:7.6-jdk17
+  script:
+    - cd ex01/user-service
+    # The wrapper may lose its exec bit when committed from Windows
+    - chmod +x gradlew
+    - ./gradlew clean build -x test
+    - ls -l build/libs

@@ -1,0 +1,62 @@
+== Lab Ubuntu 24.04 (rikkei-lab-s08), gitlab-ci-local 4.78.0, 2026-12-15
+root@rikkei-lab:/quickbite-project# cat ex01/broken.gitlab-ci.yml
+stages:
+  build_app
+
+build_job:
+  stage: build_app
+  script:
+    - ./gradlew clean build -x test
+root@rikkei-lab:/quickbite-project# gitlab-ci-local --shell-executor-no-image=false --file ex01/broken.gitlab-ci.yml 2>&1 | grep -vE 'origin|fallback|git config|symbolic|^$'
+  Command failed with exit code 128: git rev-parse --abbrev-ref HEAD
+fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+HEAD
+stages: must be an array
+root@rikkei-lab:/quickbite-project# gitlab-ci-local --shell-executor-no-image=false --file ex01/no-image.gitlab-ci.yml 2>&1 | grep -vE 'origin|fallback|git config|symbolic|^$' | tail -9
+build_job > Please set the JAVA_HOME variable in your environment to match the
+build_job > location of your Java installation.
+build_job > 
+build_job finished in 1.22 s  FAIL 1 
+ FAIL  build_job
+  > ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+  > Please set the JAVA_HOME variable in your environment to match the
+  > location of your Java installation.
+pipeline finished in 1.53 s
+root@rikkei-lab:/quickbite-project# cat .gitlab-ci.yml
+# stages must be a YAML list (each item starts with "- ")
+stages:
+  - build_app
+
+build_job:
+  stage: build_app
+  # Image with JDK 17 (and Gradle) so ./gradlew finds java
+  image: gradle:7.6-jdk17
+  script:
+    - cd ex01/user-service
+    # The wrapper may lose its exec bit when committed from Windows
+    - chmod +x gradlew
+    - ./gradlew clean build -x test
+    - ls -l build/libs
+root@rikkei-lab:/quickbite-project# gitlab-ci-local --shell-executor-no-image=false 2>&1 | grep -vE 'origin|fallback|git config|symbolic|^$' | grep -vE 'Download|\.\.\.\.|^build_job > *$' | tail -22
+build_job > > Task :clean
+build_job > > Task :compileJava
+build_job > > Task :processResources
+build_job > > Task :classes
+build_job > > Task :resolveMainClassName
+build_job > > Task :bootJar
+build_job > > Task :jar
+build_job > > Task :assemble
+build_job > > Task :check
+build_job > > Task :build
+build_job > BUILD SUCCESSFUL in 1m 6s
+build_job > 6 actionable tasks: 6 executed
+build_job > Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+build_job $ ls -l build/libs
+build_job > total 19704
+build_job > -rw-r--r--. 1 root root 20171354 Dec 15 04:50 user-service-0.0.1-SNAPSHOT.jar
+build_job > -rw-r--r--. 1 root root     1991 Dec 15 04:50 user-service-0.0.1-SNAPSHOT-plain.jar
+build_job finished in 1.52 min
+ PASS  build_job
+pipeline finished in 1.52 min

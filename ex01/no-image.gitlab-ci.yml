@@ -1,0 +1,9 @@
+# Intermediate step for the analysis only: stages fixed, still no image
+stages:
+  - build_app
+
+build_job:
+  stage: build_app
+  script:
+    - cd ex01/user-service
+    - ./gradlew clean build -x test
